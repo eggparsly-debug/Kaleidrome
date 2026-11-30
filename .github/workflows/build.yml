@@ -24,7 +24,7 @@ jobs:
           "WEBVIEW2_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Configure
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DKD_BUILD_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ env.WEBVIEW2_DIR }}"
+        run: cmake -B build -A x64 -DKD_BUILD_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ env.WEBVIEW2_DIR }}"
 
       - name: Build
         run: cmake --build build --config Release --target Kaleidrome_VST3 Kaleidrome_Standalone KaleidromeTests --parallel
