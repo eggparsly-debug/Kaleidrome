@@ -66,7 +66,11 @@ target_compile_definitions (Kaleidrome PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 
-# NEEDS_WEBVIEW2 links WebView2 statically on Windows (no extra DLL to ship); see .github/workflows/build.yml
+# NEEDS_WEBVIEW2 links the WebView2 loader statically on Windows (no extra DLL to ship; see .github/workflows/build.yml).
+# The definition below switches JUCE's web view to that loader, which also enables the in-memory resource provider.
+if (WIN32)
+    target_compile_definitions (Kaleidrome PUBLIC JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
+endif ()
 
 target_link_libraries (Kaleidrome
     PRIVATE
