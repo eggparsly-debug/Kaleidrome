@@ -1,0 +1,96 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows VST3
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the WebView2 SDK (statically linked into the plugin)
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\webview2"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Uri https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.1901.177 -OutFile "$dir\webview2.zip"
+          Expand-Archive "$dir\webview2.zip" -DestinationPath "$dir\Microsoft.Web.WebView2.1.0.1901.177" -Force
+          "WEBVIEW2_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DKD_BUILD_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ env.WEBVIEW2_DIR }}"
+
+      - name: Build
+        run: cmake --build build --config Release --target Kaleidrome_VST3 Kaleidrome_Standalone KaleidromeTests --parallel
+
+      - name: Render every factory preset
+        run: build\KaleidromeTests_artefacts\Release\KaleidromeTests.exe presets tests\data\preset_snapshots.json
+
+      - name: Validate with pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval -Force
+          .\pluginval\pluginval.exe --strictness-level 8 --skip-gui-tests --validate-in-process --timeout-ms 600000 "build\Kaleidrome_artefacts\Release\VST3\Kaleidrome.vst3"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Recurse "build\Kaleidrome_artefacts\Release\VST3\Kaleidrome.vst3" dist\
+          Copy-Item "build\Kaleidrome_artefacts\Release\Standalone\Kaleidrome.exe" dist\
+          Copy-Item README.md dist\
+          Compress-Archive -Path dist\* -DestinationPath Kaleidrome-Windows.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kaleidrome-Windows
+          path: Kaleidrome-Windows.zip
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Kaleidrome-Windows.zip
+
+  linux:
+    name: Linux build and DSP tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev \
+            libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libwebkit2gtk-4.1-dev \
+            libglu1-mesa-dev libcurl4-openssl-dev
+
+      - name: Check the editor page is up to date with the prototype
+        run: |
+          python3 tools/make_plugin_ui.py
+          git diff --exit-code Resources/ui
+
+      - name: Configure and build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DKD_BUILD_TESTS=ON
+          cmake --build build --target Kaleidrome_VST3 KaleidromeTests --parallel
+
+      - name: Null-test every module against the prototype's JavaScript DSP
+        run: node tools/null_test.js build/KaleidromeTests_artefacts/Release/KaleidromeTests
+
+      - name: Render every factory preset
+        run: build/KaleidromeTests_artefacts/Release/KaleidromeTests presets tests/data/preset_snapshots.json
+
+      - name: Validate with pluginval
+        run: |
+          curl -sL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Linux.zip
+          unzip -q pluginval.zip
+          ./pluginval --strictness-level 8 --skip-gui-tests --validate-in-process --timeout-ms 600000 build/Kaleidrome_artefacts/Release/VST3/Kaleidrome.vst3

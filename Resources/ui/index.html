@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaleidrome FX Station</title>
+<style>
+@font-face{font-family:Syne;font-weight:700;src:url(syne-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Syne;font-weight:800;src:url(syne-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:400;src:url(manrope-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:600;src:url(manrope-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:700;src:url(manrope-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:800;src:url(manrope-latin-800-normal.woff2) format('woff2')}
+.kd-hide{display:none!important}
+body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-user-select:text;user-select:text}
+</style>
+<style>
+/* VOICE: a psychedelic sound-design workstation, playful but precise
+   IDEA: a hardware effects rack: transport, scope, macro strip, slots
+   PICTURE: the live output spectrum glowing in eight macro colours
+   COLOUR and TYPE: plum-black panels, hot pink + aqua, eight macro hues; Syne + Manrope
+   LAYOUT: transport bar, spectrum, macro row, scale strip, slot rack grid */
+:root{color-scheme:dark;--bg:#151014;--panel:#201a1f;--panel2:#2a2229;--ink:#f4ebe6;--mute:#b3a3aa;--acc:#ff5d8f;--aq:#5fd3c4;--line:#3b3039}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Syne,Manrope,sans-serif;margin:0;line-height:1.05}
+h1{font-size:clamp(30px,4vw,44px);font-weight:800}
+h2{font-size:20px;font-weight:700}
+.band{padding:18px max(3vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;justify-content:space-between;padding-top:22px}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.trans{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input[type=number],input[type=text]{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 12px}
+button{cursor:pointer;font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible,.knob:focus-visible{outline:2px solid var(--aq);outline-offset:2px}
+#play{background:var(--acc);border-color:var(--acc);color:#1a0b12;min-width:96px}
+#play[aria-pressed=true]{background:var(--aq);border-color:var(--aq)}
+.fld{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
+.fld input[type=number]{width:76px}
+#limit[aria-pressed=true],#mono[aria-pressed=true]{background:var(--aq);border-color:var(--aq);color:#0c1a18}
+.meter{display:grid;grid-template-columns:120px auto;gap:8px;align-items:center;cursor:pointer}
+.meter canvas{width:120px;height:26px;border-radius:6px;background:#140f13;border:1px solid var(--line)}
+#mtxt{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.scope{position:relative;height:clamp(170px,24vw,250px);background:radial-gradient(120% 140% at 50% 120%,#2b1a26,#120d11);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.scope canvas{position:absolute;inset:0;width:100%;height:100%}
+#status{position:absolute;left:16px;top:12px;font-size:13px;color:var(--mute)}
+.macros{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+.knob{outline:2px solid var(--drv,transparent);outline-offset:3px}
+.mac{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 8px;display:grid;justify-items:center;gap:4px}
+.knob{width:64px;height:64px;cursor:ns-resize;touch-action:none;border-radius:50%}
+.mac,.knob,.pie,.scr,.keys,.srcfig,.meter,.slot header .num,.prm label,.prm output{-webkit-user-select:none;user-select:none}
+svg text{pointer-events:none}
+.mac input{width:100%;text-align:center;min-height:32px;padding:4px;font-weight:700;background:transparent;border-color:transparent}
+.mac input:hover{border-color:var(--line)}
+.mac select{width:100%;min-height:32px;font-size:13px;padding:2px 4px}
+.mval{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.scale{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.scale .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#cents{flex:1 1 260px}
+#period{width:90px}
+.note{color:var(--mute);font-size:13px}
+.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:14px}
+.slot{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px;align-content:start}
+.slot.off{opacity:.55}
+.slot header{display:flex;gap:8px;align-items:center}
+.slot .num{font-family:Syne;font-weight:800;font-size:20px;color:var(--acc);width:24px}
+.slot .modsel{flex:1;font-weight:700}
+.byp{min-width:64px}
+.byp[aria-pressed=false]{color:var(--mute)}
+.prm{display:grid;grid-template-columns:92px minmax(0,1fr) 76px 58px 30px;gap:4px 7px;align-items:center;font-size:13px}
+.scr.tall{height:150px}.scr.tall2{height:210px}
+.arpin{position:absolute;width:86px;min-height:30px;font:600 13px Manrope,sans-serif;padding:2px 6px;z-index:5}
+.slot{position:relative}
+.arpbar{display:flex;flex-wrap:wrap;gap:6px}.arpbar select{min-height:32px;padding:2px 6px;font-size:12.5px}.arpbar button{min-height:32px;padding:2px 10px;font-size:12.5px}
+.scr{width:100%;height:118px;touch-action:none;display:block;background:#140f13;border:1px solid var(--line);border-radius:12px}
+.pie{width:30px;height:30px;cursor:ns-resize;touch-action:none;border-radius:50%}
+.rband{position:absolute;top:9px;height:10px;border-radius:5px;background:var(--mc);opacity:.32;display:none;pointer-events:none}
+.prm.mod .rband{display:block}
+.effR{opacity:.6;background:repeating-linear-gradient(var(--mc) 0 3px,transparent 3px 5px)!important}
+.prm.st .effR{display:block}.prm:not(.st) .effR{display:none!important}
+.cmenu{position:fixed;z-index:20;background:#2a2229;border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;min-width:210px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.cmenu[hidden]{display:none}
+.cmenu button{background:transparent;border:0;text-align:left;font-weight:600;min-height:38px;display:flex;gap:8px;align-items:center}
+.cmenu button span{width:14px;color:var(--aq)}
+.cmenu button:hover,.cmenu button:focus-visible{background:#3a2f38}
+.vbpal{display:flex;flex-wrap:wrap;gap:4px}
+.vbpal .br{min-height:30px;min-width:30px;padding:2px 7px;font-size:12.5px;border-radius:8px}
+.vbpal .br.vw{color:var(--vc)}
+.vbpal .br.on{background:var(--acc);border-color:var(--acc);color:#140b10}
+.vbpal .br.vw.on{background:var(--vc);border-color:var(--vc)}
+.vbw{display:flex;gap:6px}.vbw input{flex:1;min-height:36px}
+.srcp{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.srcfig{position:relative;min-height:150px;background:#140f13;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.srcfig canvas{position:absolute;inset:0;width:100%;height:100%}
+#srcstat{position:absolute;left:10px;top:8px;font-size:12px;font-weight:700;color:var(--mute)}
+.srcc{display:grid;gap:10px;align-content:start}.srcc .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.syn{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.syn[hidden]{display:none}
+.syn input[type=range]{width:80px}.syn select{min-height:34px;padding:2px 6px}
+#srcmon[aria-pressed=true]{background:var(--aq);border-color:var(--aq);color:#0c1a18}
+.keys{display:flex;flex-wrap:wrap;gap:4px}.keys[hidden]{display:none}
+.keys button{min-width:44px;min-height:52px;padding:4px;font-size:12px;display:grid;align-content:end;justify-items:center;background:#f4ebe6;color:#151014;border-radius:0 0 8px 8px}
+.keys button.on{background:var(--acc)}
+.keys button small{color:#6b5c63;font-size:10.5px}
+@media(max-width:700px){.srcp{grid-template-columns:1fr}}
+.midip{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.midip .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:stretch}
+.wheels{display:grid;gap:6px;align-content:center;min-width:170px}.wheels label{display:grid;grid-template-columns:44px 1fr;align-items:center;font-size:12px;color:var(--mute);gap:6px}
+input.vert{width:120px}
+.pkeys{position:relative;height:110px;display:flex;touch-action:none;user-select:none;-webkit-user-select:none}
+.pkeys .w{flex:1;background:#f4ebe6;border:1px solid #3b3039;border-radius:0 0 6px 6px;position:relative;cursor:pointer}
+.pkeys .w.on{background:var(--acc)}.pkeys .b{position:absolute;top:0;height:62%;background:#1b1418;border:1px solid #000;border-radius:0 0 5px 5px;z-index:2;cursor:pointer}
+.pkeys .b.on{background:var(--acc)}.pkeys small{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;color:#6b5c63;pointer-events:none}
+.mroute{display:grid;gap:6px}.mroute table{border-collapse:collapse;width:100%;font-size:13px}.mroute td,.mroute th{padding:5px 8px;border-top:1px solid var(--line);text-align:left}
+.mroute th{color:var(--mute);font-weight:600}.mroute select{min-height:32px;padding:2px 6px;font-size:12.5px}
+.slotbar{display:flex;flex-wrap:wrap;gap:4px}.slotbar button{min-height:28px;padding:1px 8px;font-size:12px;border-radius:8px;font-weight:600}
+.slotbar button[aria-pressed=true]{background:var(--aq);border-color:var(--aq);color:#0c1a18}
+.slot.par{border-left:4px solid var(--aq)}.parl{font-size:11.5px;color:var(--aq);font-weight:700}
+@media(max-width:600px){.mrow{grid-template-columns:1fr}}
+.pbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pbar select{min-width:220px}
+#abA[aria-pressed=true],#abB[aria-pressed=true]{background:var(--aq);border-color:var(--aq);color:#0c1a18}
+.pbar button:disabled{opacity:.4}
+.pbox{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:flex-start}
+.pbox[hidden]{display:none}
+.pbox textarea{flex:1 1 320px;font:12px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}
+.prm label{color:var(--mute)}
+.prm output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12.5px}
+.prm select.pv{grid-column:2/6;min-height:34px;padding:2px 8px}
+.prm .msel{min-height:30px;padding:0 2px;font-size:12px;border-radius:8px}
+.prm.mod .msel{background:var(--mc);color:#140b10;font-weight:700;border-color:var(--mc)}
+.prm .dep{display:none;grid-column:2/4}
+.prm.mod .dep{display:block}
+.prm .deplab{display:none;color:var(--mute);font-size:11.5px}
+.prm.mod .deplab{display:block}
+.sl{position:relative;height:28px;display:flex;align-items:center}
+.eff{position:absolute;top:2px;bottom:2px;width:3px;border-radius:2px;background:var(--mc);left:0;display:none;pointer-events:none;box-shadow:0 0 8px var(--mc)}
+.prm.mod .eff{display:block}
+input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
+.dep{accent-color:var(--mc)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mute);font-size:13px}
+.foot{color:var(--mute);font-size:13px;padding-bottom:40px}
+@media(max-width:900px){.macros{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.scale{grid-template-columns:1fr}.scale svg{justify-self:center}.prm{grid-template-columns:78px minmax(0,1fr) 66px 46px 30px}.rack{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.eff{box-shadow:none}}
+/* plugin-window and compact layouts */
+#app{min-height:100vh}
+body{padding-bottom:var(--dockh,150px)}
+.pnl>summary{cursor:pointer;list-style:none;font:700 18px Syne,Manrope,sans-serif;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;gap:12px;align-items:baseline}
+.pnl>summary::before{content:'▸';color:var(--acc);font-size:14px}.pnl[open]>summary::before{content:'▾'}
+.pnl[open]>summary{border-radius:14px 14px 0 0;border-bottom:0}.pnl[open]>.scale,.pnl[open]>.srcp,.pnl[open]>.midip{border-radius:0 0 16px 16px}
+.pnl>summary .note{font:400 13px Manrope,sans-serif}
+.kbdock{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(26,20,24,.96);border-top:1px solid var(--line);padding:6px max(2vw,10px) 8px;display:grid;gap:6px;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+.kbdock .dockrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.kbdock button,.kbdock select{min-height:32px;padding:2px 10px}
+.kbdock .pkeys{height:78px}.kbdock.min .mrow{display:none}
+.flowbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.flowbtns{display:flex;gap:6px}.flowbtns button{min-height:32px;padding:2px 10px;font-size:12.5px}
+.flow{flex:1;display:flex;align-items:center;gap:4px;overflow-x:auto;padding:4px 0}
+.flow .grp{display:grid;gap:3px}.flow .arr{color:var(--mute);font-size:13px;flex:none}
+.flow .chip{flex:none;min-height:28px;padding:2px 10px;border-radius:8px;font-size:12px;font-weight:700;background:var(--panel2);border:1px solid var(--cc,var(--line));color:var(--ink);cursor:pointer;white-space:nowrap}
+.flow .chip.off{opacity:.45;text-decoration:line-through}.flow .chip.none{color:var(--mute);border-style:dashed}
+.slot .desc{font-size:12.5px;color:var(--mute);margin-top:-2px}
+.slot.col .scr,.slot.col .prm,.slot.col .desc,.slot.col .adv,.slot.col .note,.slot.col .vbpal,.slot.col .vbw,.slot.col .arpbar,.slot.col .slotbar,.slot.col .parl{display:none!important}
+.colb{min-width:34px;padding:2px 6px}
+.adv>summary{cursor:pointer;color:var(--mute);font-size:12.5px;font-weight:700;padding:4px 0}.adv[open]>summary{color:var(--ink)}.adv{display:grid;gap:8px}
+.prm label[title]{text-decoration:underline dotted rgba(179,163,170,.5);text-underline-offset:3px;cursor:help}
+.asgbar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;background:var(--asc,#ff5d8f);color:#140b10;font-weight:700;border-radius:12px;padding:6px 8px 6px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.asgbar[hidden]{display:none}.asgbar button{min-height:32px;background:#140b10;color:#f4ebe6;border:0}
+body.assigning .prm.rngrow{outline:1px dashed var(--asc);outline-offset:2px;border-radius:6px;cursor:copy}
+body.assigning .prm.rngrow *{cursor:copy}
+.asg{min-height:28px;padding:1px 8px;font-size:12px;width:100%}
+#pfav[aria-pressed=true]{color:#ffd84d;border-color:#ffd84d}
+@media(max-height:820px){.scope{height:120px}.top{padding-top:12px}h1{font-size:30px}.band{padding-top:12px;padding-bottom:12px}}
+@media(max-width:1150px){.knob{width:52px;height:52px}.mac{padding:8px 6px}.mac select,.mac input{font-size:12px}}
+@media(max-width:860px){.flowbtns{display:none}}
+@media(max-height:640px){.kbdock{padding:4px 10px 5px;gap:4px}.kbdock .pkeys{height:48px}.kbdock button,.kbdock select{min-height:26px;padding:1px 8px;font-size:12px}.kbdock .wheels{gap:0}.kbdock .wheels label{font-size:11px}.kbdock input.vert{width:90px}.scope{height:90px}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="band top">
+  <div>
+    <h1>Kaleidrome</h1>
+    <div class="sub">Sound-design FX station · 8 macros · controllers · MIDI · spectral, vocal and two-source effects</div>
+  </div>
+  <div class="trans">
+    <button id="play" aria-pressed="false" class="kd-hide">Play</button>
+    <select id="src" aria-label="Main source" class="kd-hide"></select>
+    <label class="file kd-hide"><button type="button" tabindex="-1">Load file…</button><input type="file" id="file" accept="audio/*" aria-label="Load audio file"></label>
+    <label class="fld" title="Tempo comes from your DAW">BPM <input type="number" id="bpm" min="40" max="240" step="0.1" value="120" readonly style="width:64px"></label>
+    <label class="fld kd-hide">Volume <input type="range" id="vol" min="0" max="1.2" step="0.01" value="0.8" style="width:90px"></label>
+    <button id="limit" aria-pressed="true" title="Brickwall-style safety limiter at −1 dBFS">Limiter</button>
+    <button id="mono" aria-pressed="false" title="Sum to mono to check how the patch collapses">Mono</button>
+    <div class="meter" id="meter" role="img" aria-label="Output meter"><canvas id="mcv"></canvas><span id="mtxt">—</span></div>
+    <label class="fld" title="FFT size for Spectral rack and Spectral morph: lower = less latency and CPU, higher = smoother sound">Spectral <select id="qual" aria-label="Spectral quality"><option value="0">Low latency</option><option value="1" selected>Standard</option><option value="2">High resolution</option></select></label>
+    <label class="fld" title="Interface size — the plugin window scales the same way">UI <select id="uisz" aria-label="Interface size"><option value="0.75">75%</option><option value="0.85">85%</option><option value="1" selected>100%</option><option value="1.15">115%</option></select></label>
+  </div>
+</div>
+
+<div class="band" style="padding-top:4px">
+  <div class="scope"><canvas id="spec"></canvas><div id="status">Kaleidrome processes the track it sits on — tempo and transport follow your DAW</div></div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="pbar">
+    <label class="fld">Preset <select id="pre" aria-label="Preset"></select></label>
+    <input type="search" id="psearch" placeholder="Search presets" aria-label="Search presets" style="width:150px">
+    <button id="pfav" aria-pressed="false" title="Add this preset to Favourites" aria-label="Favourite">☆</button>
+    <button id="pprev" aria-label="Previous preset">‹</button><button id="pnext" aria-label="Next preset">›</button>
+    <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+    <button id="abA" aria-pressed="true" title="Compare: version A">A</button><button id="abB" aria-pressed="false" title="Compare: version B">B</button><button id="abcp" title="Copy the current version to the other one">Copy to B</button>
+    <button id="mutall">Mutate</button><label class="fld">amount <input type="range" id="mamt" min="0.02" max="1" step="0.01" value="0.25" style="width:80px"></label>
+    <button id="psave">Save</button><button id="pcopy">Copy</button><button id="ppaste">Paste</button>
+    <label class="fld">Preset output <input type="range" id="pout" min="-12" max="24" step="0.5" value="0" style="width:110px"><output id="poutv">0.0 dB</output></label>
+    <span class="note" id="pmsg"></span>
+  </div>
+  <div class="pbox" id="pbox" hidden>
+    <input type="text" id="pname" placeholder="Preset name" aria-label="Preset name" maxlength="40">
+    <textarea id="ptext" rows="3" aria-label="Preset text" spellcheck="false" hidden></textarea>
+    <button id="pok">OK</button><button id="pcancel">Cancel</button>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="macros" id="macros"></div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <details class="pnl" id="pnl-scale" open><summary>Scale definer <span class="note" id="scsum"></span></summary>
+  <div class="scale">
+    <svg id="wheel" viewBox="0 0 120 120" width="120" height="120" aria-label="Scale wheel"></svg>
+    <div style="display:grid;gap:10px">
+      <div class="row"><span class="note" id="scinfo"></span></div>
+      <div class="row">
+        <select id="root" aria-label="Root note"></select>
+        <select id="preset" aria-label="Scale preset"></select>
+        <label class="file"><button type="button" tabindex="-1">Import .scl</button><input type="file" id="scl" accept=".scl,text/plain" aria-label="Import Scala file"></label>
+      </div>
+      <div class="row">
+        <input type="text" id="cents" aria-label="Scale steps in cents" spellcheck="false">
+        <label class="fld">Period ¢ <input type="number" id="period" min="100" max="4800" step="0.1" value="1200"></label>
+      </div>
+      <div class="note">Used by the scale sieve, pitch snap, arpeggiator, comb, resonator bank and the source synth. Steps in cents from the root, comma-separated.</div>
+    </div>
+  </div>
+  </details>
+</div>
+
+<div class="band" style="padding-top:0">
+  <details class="pnl" id="pnl-src" open><summary>Source track <span class="note" id="srcsum"></span></summary>
+  <div class="srcp">
+    <div class="srcfig"><canvas id="srcscope"></canvas><span id="srcstat">Source off</span></div>
+    <div class="srcc">
+      <div class="row">
+        <select id="srctype" aria-label="Source type"><option value="off">Off</option><option value="sidechain">Sidechain input</option><option value="synth">Built-in synth</option><option value="self">Main input (self)</option></select>
+        <select id="srcdemo" aria-label="Source demo track" hidden></select>
+        <label class="file kd-hide"><button type="button" tabindex="-1">Load source file…</button><input type="file" id="srcfile" accept="audio/*" aria-label="Load source audio file"></label>
+        <button id="srcmon" aria-pressed="false">Monitor</button>
+        <label class="fld">Level <input type="range" id="srclvl" min="0" max="2" step="0.01" value="1" style="width:90px"></label>
+      </div>
+      <div class="syn" id="syn">
+        <label class="fld">Osc 1 <select data-s="wave"><option value="0">Saw</option><option value="1">Square</option><option value="2">Triangle</option><option value="3">Sine</option></select></label>
+        <label class="fld">Osc 2 <select data-s="wave2"><option value="0">Saw</option><option value="1">Square</option><option value="2">Triangle</option><option value="3">Sine</option></select></label>
+        <label class="fld">Octave <select data-s="oct"><option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option><option value="0">0</option><option value="1">+1</option></select></label>
+        <label class="fld">Play <select data-s="mode"><option value="0">Drone (root + fifth)</option><option value="1">Pattern</option><option value="2">MIDI notes</option></select></label>
+        <label class="fld">MIDI <select data-s="mch"></select></label>
+        <label class="fld">Keys map to <select data-s="mapk"><option value="0">Semitones</option><option value="1">Scale degrees</option></select></label>
+        <label class="fld">Rate <select data-s="rate"></select></label>
+        <label class="fld">Detune <input type="range" data-s="detune" min="0" max="1" step="0.01"></label>
+        <label class="fld">Cutoff <input type="range" data-s="cut" min="0" max="1" step="0.01"></label>
+        <label class="fld">Res <input type="range" data-s="res" min="0" max="1" step="0.01"></label>
+        <label class="fld">Attack <input type="range" data-s="att" min="0.002" max="1.5" step="0.001"></label>
+        <label class="fld">Release <input type="range" data-s="rel" min="0.02" max="3" step="0.01"></label>
+        <label class="fld" style="flex:1 1 220px">Pattern <input type="text" data-s="pat" aria-label="Pattern: scale degrees, - for rest" spellcheck="false" style="flex:1"></label>
+      </div>
+      <div class="note">The source only makes sound through source effects (Ring mod, Cross FM, Reshape, Spectral morph) unless Monitor is on. In the plugin, any Cakewalk track can feed this through the sidechain input. Synth notes come from the scale definer; in MIDI mode it plays from the MIDI keyboard.</div>
+    </div>
+  </div>
+  </details>
+</div>
+
+<div class="band" style="padding-top:0">
+  <details class="pnl" id="pnl-midi"><summary>MIDI routing <span class="note">which modules follow MIDI, and on which channel</span></summary>
+  <div class="midip">
+    <div class="note">Play from the keyboard docked at the bottom, your computer keys (Z–M lower octave, Q–U upper) or a connected MIDI device. In Cakewalk, a MIDI track routed to Kaleidrome (Enable MIDI Input) does the same; each module listens on its own channel.</div>
+    <div class="mroute" id="mroute"></div>
+  </div>
+  </details>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="flowbar"><div class="flow" id="flow" aria-label="Signal flow"></div><div class="flowbtns"><button id="colall">Collapse all</button><button id="expall">Expand all</button></div></div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="rack" id="rack"></div>
+</div>
+
+<div id="kbdock" class="kbdock">
+  <div class="dockrow">
+    <button id="kbtog" aria-expanded="true" aria-label="Show or hide the keyboard">▾ Keys</button>
+    <button id="mconn" class="kd-hide">Connect MIDI</button><select id="mdev" aria-label="MIDI device" hidden></select>
+    <label class="fld">Ch <select id="mchan" aria-label="Channel for on-screen keys"></select></label>
+    <label class="fld">Vel <input type="range" id="mvel" min="1" max="127" value="100" style="width:70px"></label>
+    <button id="moctd" aria-label="Octave down">−</button><span id="moct" class="note">C3</span><button id="moctu" aria-label="Octave up">+</button>
+    <span class="note" id="mstat"></span>
+  </div>
+  <div class="mrow" id="kbbody">
+    <div class="wheels"><label>Mod<input type="range" class="vert" id="mwheel" min="0" max="127" value="0" aria-label="Mod wheel"></label><label>Bend<input type="range" class="vert" id="mbend" min="0" max="1" step="0.001" value="0.5" aria-label="Pitch bend"></label><label>Touch<input type="range" class="vert" id="mat" min="0" max="1" step="0.01" value="0" aria-label="Aftertouch"></label></div>
+    <div class="pkeys" id="pkeys" role="group" aria-label="On-screen MIDI keyboard"></div>
+  </div>
+</div>
+<div id="asgbar" class="asgbar" hidden><span id="asgtxt"></span><button id="asgdone">Done</button></div>
+
+<div class="band foot">
+  Map a slider with its <b>M</b> menu, or press <b>Assign</b> on a macro or controller and click the sliders you want. Hover a control's name for what it does. The pie beside it is the macro's range: scroll (or drag) on it to widen or narrow the range, scroll past zero to reverse it, right-click to toggle bipolar (the range spreads both sides of the slider's position), double-click to reset. Drag knobs up and down, double-click to reset; each macro can also sweep on its own in time with the loop, the way an envelope lane would in Cakewalk. Right-click a pie for <b>Stereo</b> and response curves. Controller modules (LFO, Envelope follower, MIDI controller, Randomizer) appear in every M menu and macro motion menu once placed. Ctrl+Z / Ctrl+Shift+Z undo and redo.
+</div>
+</div>
+
+<script src="app-0.js"></script>
+<script src="app-1.js"></script>
+<script src="app-2.js"></script>
+<script src="app-3.js"></script>
+<script src="app-4.js"></script>
+<script src="app-5.js"></script>
+<script src="app-6.js"></script>
+<script src="app-7.js"></script>
+<script>(0,eval)(window.__kdParts.join(""));</script>
+</body>
+</html>
